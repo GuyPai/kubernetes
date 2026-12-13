@@ -1,0 +1,17 @@
+---
+# Connection (mirrors ansible.cfg; kept here so a custom inventory works too)
+ansible_user: ubuntu
+
+# Kubernetes: pkgs.k8s.io minor line and apt package wildcard
+k8s_minor: "1.37"
+k8s_package_version: "1.37.*"
+
+# Must match the Calico manifest default (192.168.0.0/16)
+pod_network_cidr: "192.168.0.0/16"
+
+# Calico CNI
+calico_version: "v3.33.1"
+calico_manifest_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/calico.yaml"
+
+# containerd comes from the Docker apt repository (download.docker.com)
+docker_apt_repo: "https://download.docker.com/linux/ubuntu"

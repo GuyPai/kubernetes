@@ -1,0 +1,17 @@
+---
+# Full cluster deployment: prepare nodes -> init control plane -> join
+# workers -> install Calico -> verify.
+- name: Common preparation
+  ansible.builtin.import_playbook: prepare_nodes.yml
+
+- name: Bootstrap control plane
+  ansible.builtin.import_playbook: init_control_plane.yml
+
+- name: Join workers
+  ansible.builtin.import_playbook: join_workers.yml
+
+- name: Install Calico CNI
+  ansible.builtin.import_playbook: install_calico.yml
+
+- name: Verify cluster
+  ansible.builtin.import_playbook: verify.yml

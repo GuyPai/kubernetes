@@ -1,0 +1,28 @@
+---
+# Join worker nodes to the cluster.
+# The join command (token + CA hash) is generated live on the first
+# control-plane node, so this playbook is idempotent: workers that already
+# have /etc/kubernetes/kubelet.conf are skipped.
+- name: Join worker nodes
+  hosts: workers
+  become: true
+  tasks:
+    - name: Check whether the node has already joined
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: worker_kubelet_conf
+
+    - name: Generate a kubeadm join command on the control plane
+      ansible.builtin.command:
+        cmd: kubeadm token create --print-join-command
+      delegate_to: "{{ groups['control-plane'][0] }}"
+      register: join_command
+      changed_when: false
+      when: not worker_kubelet_conf.stat.exists
+
+    - name: Join the cluster
+      ansible.builtin.command:
+        cmd: "{{ join_command.stdout_lines[0] }}"
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+      when: not worker_kubelet_conf.stat.exists

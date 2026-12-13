@@ -1,0 +1,37 @@
+# Copy this file to terraform.tfvars (gitignored) and adjust to your environment.
+
+proxmox_endpoint = "https://192.168.1.10:8006"
+proxmox_node     = "pve"
+
+# Self-signed certificate on Proxmox; use false once a valid cert is installed.
+proxmox_insecure = true
+
+# Option A: API token via this file (gitignored). Create with:
+#   pveum user add terraform@pve
+#   pveum user token add terraform@pve k8s --privsep=0
+#   pveum aclmod / -user terraform@pve -role Administrator
+# proxmox_token_id     = "terraform@pve!k8s"
+# proxmox_token_secret = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+# Option B: API token via environment variable (never written to disk):
+#   export PROXMOX_VE_API_TOKEN="terraform@pve!k8s=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+# SSH public key injected into every VM (absolute path; ~ is not expanded).
+ssh_public_key_path = "/home/user1/.ssh/k8s_cluster_ed25519.pub"
+
+# Uncomment and adjust if your LAN differs:
+# network_bridge  = "vmbr0"
+# network_gateway = "192.168.1.1"
+# network_prefix  = 24
+# dns_servers     = ["1.1.1.1", "8.8.8.8"]
+# storage         = "local-lvm"
+# image_datastore = "local"
+
+# The node map (IDs, IPs, sizing) defaults to 1 control plane + 2 workers:
+#   k8s-cp1 201 192.168.1.101 | k8s-w1 202 192.168.1.102 | k8s-w2 203 192.168.1.103
+# Override with:
+# nodes = {
+#   "k8s-cp1" = { vmid = 201, ip = "192.168.1.101", cores = 2, memory = 4096, disk = 40, role = "control-plane" }
+#   "k8s-w1"  = { vmid = 202, ip = "192.168.1.102", cores = 2, memory = 4096, disk = 40, role = "worker" }
+#   "k8s-w2"  = { vmid = 203, ip = "192.168.1.103", cores = 2, memory = 4096, disk = 40, role = "worker" }
+# }

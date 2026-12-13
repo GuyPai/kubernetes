@@ -1,0 +1,30 @@
+---
+# Install the Calico CNI (pinned version) and wait for readiness
+- name: Install Calico CNI
+  hosts: control-plane
+  become: true
+  tasks:
+    - name: Download the Calico manifest
+      ansible.builtin.get_url:
+        url: "{{ calico_manifest_url }}"
+        dest: /tmp/calico.yaml
+        mode: "0644"
+
+    - name: Apply Calico
+      ansible.builtin.command:
+        cmd: kubectl apply -f /tmp/calico.yaml
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: calico_apply
+      changed_when: "'created' in calico_apply.stdout or 'configured' in calico_apply.stdout"
+
+    - name: Wait for Calico node pods to become Ready
+      ansible.builtin.command:
+        cmd: "kubectl wait --for=condition=Ready pod -l k8s-app=calico-node -n kube-system --timeout=300s"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: calico_ready
+      until: calico_ready.rc == 0
+      retries: 60
+      delay: 5
+      changed_when: false

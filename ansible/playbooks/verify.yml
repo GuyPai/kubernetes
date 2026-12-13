@@ -1,0 +1,85 @@
+---
+# Post-deploy verification: node/pod health, smoke test, kubeconfig fetch
+- name: Verify cluster
+  hosts: control-plane
+  become: true
+  tasks:
+    - name: Wait for all nodes to become Ready
+      ansible.builtin.command:
+        cmd: kubectl wait --for=condition=Ready nodes --all --timeout=300s
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: nodes_ready
+      until: nodes_ready.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Show nodes
+      ansible.builtin.command:
+        cmd: kubectl get nodes -o wide
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: nodes_out
+      changed_when: false
+
+    - name: Display nodes
+      ansible.builtin.debug:
+        msg: "{{ nodes_out.stdout_lines }}"
+
+    - name: Show kube-system pods
+      ansible.builtin.command:
+        cmd: kubectl get pods -n kube-system -o wide
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: pods_out
+      changed_when: false
+
+    - name: Display kube-system pods
+      ansible.builtin.debug:
+        msg: "{{ pods_out.stdout_lines }}"
+
+    - name: Remove any leftover smoke-test deployment
+      ansible.builtin.command:
+        cmd: kubectl delete deployment smoke-test --ignore-not-found --wait=true
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      changed_when: false
+
+    - name: Smoke test — create nginx deployment
+      ansible.builtin.command:
+        cmd: kubectl create deployment smoke-test --image=nginx:alpine
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: smoke_create
+      changed_when: "'created' in smoke_create.stdout"
+
+    - name: Smoke test — wait for rollout
+      ansible.builtin.command:
+        cmd: kubectl rollout status deployment/smoke-test --timeout=180s
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: rollout
+      changed_when: false
+
+    - name: Smoke test — remove deployment
+      ansible.builtin.command:
+        cmd: kubectl delete deployment smoke-test --wait=true
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      changed_when: false
+
+    - name: Ensure local .kube directory exists
+      ansible.builtin.file:
+        path: "{{ lookup('env', 'HOME') }}/.kube"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Fetch admin kubeconfig to the controller
+      ansible.builtin.fetch:
+        src: /etc/kubernetes/admin.conf
+        dest: "{{ lookup('env', 'HOME') }}/.kube/config"
+        flat: true
+      run_once: true

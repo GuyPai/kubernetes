@@ -1,0 +1,29 @@
+{
+  "agents": {
+    "default": {
+      "rules": [
+        {
+          "description": "Always ask for approval before modifying any files",
+          "condition": "file_modification",
+          "action": "ask_approval"
+        },
+        {
+          "description": "Always ask before running commands that modify system state",
+          "condition": "system_modification",
+          "action": "ask_approval"
+        }
+      ]
+    }
+  },
+  "permissions": {
+    "file_operations": {
+      "write": "ask_approval",
+      "edit": "ask_approval",
+      "delete": "ask_approval"
+    },
+    "command_operations": {
+      "system_modification": "ask_approval",
+      "package_installation": "ask_approval"
+    }
+  }
+}
